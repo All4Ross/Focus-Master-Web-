@@ -1,0 +1,785 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<title>Ross Focus Master — Web Beta</title>
+<link rel="manifest" href="./manifest.webmanifest">
+<link rel="apple-touch-icon" href="./assets/ross-icon.png">
+<meta name="theme-color" content="#5b6cff">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<style>
+:root{--bg:#f6f4ef;--card:#fffdf8;--text:#22242a;--muted:#5d6270;--line:#dedad0;--accent:#3d6b5a;--accent2:#b7794a;--soft:#e7efe9;--focus:#1f5fbf;--ring-bg:#e5e1d6}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){--bg:#16181c;--card:#1f2228;--text:#eceae4;--muted:#a7abb5;--line:#343842;--accent:#7fbfa4;--accent2:#e0a679;--soft:#243029;--focus:#8ab4ff;--ring-bg:#2c3038}}
+:root[data-theme="dark"]{--bg:#16181c;--card:#1f2228;--text:#eceae4;--muted:#a7abb5;--line:#343842;--accent:#7fbfa4;--accent2:#e0a679;--soft:#243029;--focus:#8ab4ff;--ring-bg:#2c3038}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--text);font:400 1.15rem/1.6 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+.wrap{max-width:1100px;margin:0 auto;padding:1.5rem 1.25rem 4rem}
+header{display:flex;justify-content:space-between;align-items:center;gap:1rem;margin-block-end:1.5rem}
+h1{font-size:2rem;margin:0;letter-spacing:-.01em}h2{font-size:1.4rem;margin:0 0 .75rem}
+.sub{color:var(--muted);margin:0}
+.grid{display:grid;gap:1.5rem;grid-template-columns:1fr}
+@media(min-width:900px){.grid{grid-template-columns:minmax(340px,5fr) 7fr}}
+.card{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:1.5rem}
+.stack>*+*{margin-block-start:1.5rem}
+textarea{font:inherit;color:inherit;background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:.55rem .7rem;width:100%}
+a.btnlink{display:inline-flex;align-items:center;min-height:48px;padding:.6rem 1.1rem;border:1px solid var(--line);border-radius:14px;color:var(--text);text-decoration:none;background:var(--soft)}
+ol#list li.dragging{opacity:.4}ol#list li.over{border-top:3px solid var(--accent)}
+.grp{font-size:.85rem;color:var(--muted)}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:.75rem;margin:1rem 0}
+.kpi{background:var(--soft);border-radius:16px;padding:.8rem 1rem}.kpi b{display:block;font-size:1.7rem;font-weight:600;line-height:1.2}.kpi span{font-size:.9rem;color:var(--muted)}
+.up{color:var(--accent-b)}.down{color:var(--accent2)}
+#chart svg{width:100%;height:auto;display:block}#chart rect{transition:height .4s}
+.day{border-top:1px solid var(--line);padding:.5rem 0}.day ul{margin:.25rem 0;padding-inline-start:1.2rem;color:var(--muted);font-size:1rem}
+.nudge{border:2px solid var(--accent2);border-radius:14px;padding:1rem;margin-block-end:1rem}
+button,input,select{font:inherit;color:inherit}
+button{background:var(--soft);border:1px solid var(--line);border-radius:12px;padding:.6rem 1.1rem;cursor:pointer;min-height:48px}
+button.primary{background:var(--accent);color:var(--bg);border-color:var(--accent);font-weight:600}
+button:hover{filter:brightness(.97)}
+button[aria-pressed="true"]{outline:2px solid var(--accent)}
+:focus-visible{outline:3px solid var(--focus);outline-offset:3px}
+input,select{background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:.55rem .7rem;min-height:48px;width:100%}
+label{display:block;font-weight:600;font-size:1rem;margin-block-end:.25rem}
+.row{display:flex;flex-wrap:wrap;gap:.75rem;align-items:end}
+.row>div{flex:1 1 140px}
+.mode{text-align:center;font-weight:700;text-transform:uppercase;letter-spacing:.12em;color:var(--accent);margin:0}
+.mode.break{color:var(--accent2)}
+.ringbox{position:relative;width:min(300px,80vw);margin:1rem auto}
+.ringbox svg{width:100%;height:auto;transform:rotate(-90deg)}
+#ringFg{transition:stroke-dashoffset .9s linear,stroke .4s}
+.time{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center}
+.time b{font-size:clamp(2.8rem,10vw,4rem);font-variant-numeric:tabular-nums;font-weight:600}
+.time span{color:var(--muted);font-size:1rem;max-width:70%;text-align:center}
+.controls{display:flex;gap:.75rem;justify-content:center;flex-wrap:wrap}
+.presets{display:flex;gap:.5rem;flex-wrap:wrap}
+.energy{display:flex;gap:.5rem;flex-wrap:wrap}
+.check{display:flex;gap:.5rem;align-items:center;font-weight:400}
+.check input{width:24px;min-height:24px}
+ol#list{list-style:none;padding:0;margin:0}
+ol#list li{border:1px solid var(--line);border-radius:14px;padding:1rem 1.1rem;margin-block-end:.75rem}
+ol#list li.current{border:2px solid var(--accent);background:var(--soft)}
+ol#list li.later{opacity:.75}
+ol#list li.done{opacity:.55}
+ol#list li.done .tname{text-decoration:line-through}
+.thead{display:flex;gap:.6rem;align-items:baseline;flex-wrap:wrap}
+.rank{font-weight:700;color:var(--accent)}
+.tname{font-weight:700;font-size:1.2rem}
+.tag{font-size:.85rem;border-radius:999px;padding:.1rem .6rem;border:1px solid var(--line);color:var(--muted)}
+.tag.now{background:var(--accent);color:var(--bg);border-color:var(--accent)}
+.meta,.why{color:var(--muted);font-size:1rem;margin:.25rem 0}
+.step{margin:.35rem 0}
+.tactions{display:flex;gap:.5rem;margin-block-start:.5rem;flex-wrap:wrap}
+.parked{padding-inline-start:1.2rem;margin:.75rem 0 0}
+.parked li{margin-block-end:.3rem}
+.small{font-size:.95rem;color:var(--muted)}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+@media (prefers-reduced-motion: reduce){*{transition:none!important;animation:none!important}}
+
+/* ===== modern polish ===== */
+:root{--bg:#f3f4f8;--card:rgba(255,255,255,.78);--text:#1c1f26;--muted:#5a6070;--line:rgba(20,30,50,.09);--accent:#5b6cff;--accent-b:#33c3a5;--accent2:#ff8a5b;--accent2-b:#ffc35b;--soft:rgba(91,108,255,.09);--focus:#5b6cff;--ring-bg:rgba(20,30,50,.08);--shadow:0 10px 30px -12px rgba(30,40,80,.18),0 2px 6px rgba(30,40,80,.05)}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){--bg:#0f1117;--card:rgba(30,33,44,.72);--text:#eceef5;--muted:#a3a9ba;--line:rgba(255,255,255,.08);--accent:#8a96ff;--accent-b:#4fe0bf;--accent2:#ff9e74;--accent2-b:#ffd27a;--soft:rgba(138,150,255,.12);--focus:#a9b2ff;--ring-bg:rgba(255,255,255,.07);--shadow:0 12px 34px -14px rgba(0,0,0,.6)}}
+:root[data-theme="dark"]{--bg:#0f1117;--card:rgba(30,33,44,.72);--text:#eceef5;--muted:#a3a9ba;--line:rgba(255,255,255,.08);--accent:#8a96ff;--accent-b:#4fe0bf;--accent2:#ff9e74;--accent2-b:#ffd27a;--soft:rgba(138,150,255,.12);--focus:#a9b2ff;--ring-bg:rgba(255,255,255,.07);--shadow:0 12px 34px -14px rgba(0,0,0,.6)}
+body{font-family:"Segoe UI Variable Text","Segoe UI",system-ui,-apple-system,Roboto,sans-serif;background:radial-gradient(1200px 600px at 10% -10%,var(--soft),transparent 60%),radial-gradient(900px 500px at 110% 10%,rgba(51,195,165,.10),transparent 60%),var(--bg);background-attachment:fixed;min-height:100vh}
+h1{font-family:"Segoe UI Variable Display","Segoe UI",system-ui,sans-serif;font-weight:700;font-size:2.2rem;background:linear-gradient(90deg,var(--accent),var(--accent-b));-webkit-background-clip:text;background-clip:text;color:transparent}
+.card{background:var(--card);border:1px solid var(--line);border-radius:24px;box-shadow:var(--shadow);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);animation:rise .5s ease both}
+.stack>.card:nth-child(2){animation-delay:.08s}.stack>.card:nth-child(3){animation-delay:.16s}
+button{border-radius:14px;transition:transform .15s ease,box-shadow .2s ease,background .2s ease,filter .2s}
+button:hover:not(:disabled){transform:translateY(-1px);box-shadow:0 6px 16px -8px rgba(40,50,120,.35);filter:none}
+button:active:not(:disabled){transform:scale(.97)}
+button:disabled{opacity:.45;cursor:default}
+button.primary{background:linear-gradient(135deg,var(--accent),var(--accent-b));color:#fff;border:0}
+button[aria-pressed="true"]{outline:0;background:linear-gradient(135deg,var(--accent),var(--accent-b));color:#fff;border-color:transparent}
+input,select,textarea{border-radius:12px;transition:border-color .2s,box-shadow .2s}
+input:focus,select:focus,textarea:focus{border-color:var(--accent);box-shadow:0 0 0 4px var(--soft);outline:0}
+.ringbox{width:min(320px,80vw)}
+.ringbox.running svg{filter:drop-shadow(0 0 14px rgba(91,108,255,.35));animation:breathe 4s ease-in-out infinite}
+.ringbox.running.isbreak svg{filter:drop-shadow(0 0 14px rgba(255,138,91,.35))}
+.time b{font-weight:300;letter-spacing:-.02em}
+ol#list li{background:var(--card);transition:transform .2s,box-shadow .2s,border-color .2s;animation:rise .35s ease both}
+ol#list li:hover{transform:translateY(-2px);box-shadow:var(--shadow)}
+ol#list li.current{border:2px solid transparent;background:linear-gradient(var(--card),var(--card)) padding-box,linear-gradient(135deg,var(--accent),var(--accent-b)) border-box}
+.tag.now{background:linear-gradient(135deg,var(--accent),var(--accent-b));border:0;color:#fff}
+.nudge{animation:rise .3s ease both}
+@keyframes rise{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
+@keyframes breathe{50%{transform:rotate(-90deg) scale(1.015)}}
+/* alarm */
+.overlay{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;background:rgba(10,12,20,.55);backdrop-filter:blur(6px);z-index:50;padding:1rem}
+.overlay[hidden]{display:none}
+.alarmbox{background:var(--card);border-radius:28px;padding:2rem;max-width:460px;width:100%;text-align:center;box-shadow:0 30px 80px -20px rgba(0,0,0,.5);animation:pop .35s cubic-bezier(.2,1.4,.4,1) both;background-color:var(--bg)}
+.alarmbox .bell{font-size:3.5rem;display:inline-block;animation:ring 1s ease-in-out infinite}
+.alarmbox h2{font-size:1.8rem;margin:.5rem 0}
+.alarmbox .tactions{justify-content:center}
+@keyframes pop{from{opacity:0;transform:scale(.9)}to{opacity:1;transform:none}}
+@keyframes ring{0%,100%{transform:rotate(0)}15%{transform:rotate(14deg)}30%{transform:rotate(-12deg)}45%{transform:rotate(8deg)}60%{transform:rotate(-4deg)}}
+input[type=range]{padding:0;min-height:32px;accent-color:var(--accent)}
+@media (prefers-reduced-motion: reduce){*{transition:none!important;animation:none!important}}
+/* v2 workspace */
+.brand{display:flex;align-items:center;gap:.85rem}.brand img{width:62px;height:72px;object-fit:contain}.brand h1{font-size:clamp(1.3rem,4vw,2rem)}
+header{flex-wrap:wrap}.quicknav{display:flex;gap:.5rem;flex-wrap:wrap;margin-bottom:1rem}.quicknav a{display:inline-block;padding:.45rem .8rem;border:1px solid var(--line);border-radius:10px;text-decoration:none;color:var(--text);background:var(--card);font-size:.9rem}
+#list.grouped{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,275px),1fr));gap:.7rem;align-items:start}
+#list li.groupCard{padding:.6rem;border-radius:14px;border:1px solid var(--line);margin:0;min-width:0}
+#list li.groupCard:hover{transform:none;box-shadow:none}
+.groupHeader{display:flex;align-items:center;justify-content:space-between;text-align:left;width:100%;gap:.5rem;padding:.6rem;min-height:48px;background:var(--soft);font-weight:650}
+.groupName{overflow-wrap:anywhere}.groupCount{font-size:.82rem;font-weight:400;color:var(--muted);white-space:nowrap}
+.groupTasks{padding:0;margin:.5rem 0 0;list-style:none}
+#list .groupTasks li{padding:.75rem;margin-bottom:.4rem}#list .groupTasks li:last-child{margin-bottom:0}
+#list .groupTasks .tname{font-size:1.02rem}#list .groupTasks .tactions{gap:.35rem}
+#list .groupTasks button{font-size:.85rem;min-height:42px;padding:.4rem .55rem}
+#list .groupTasks .meta,#list .groupTasks .why{font-size:.82rem}#list .groupTasks .step{font-size:.92rem}
+#searchPreview{margin-top:1rem;padding:.9rem;background:var(--soft);border:1px solid var(--line);border-radius:14px}
+#searchSources{font-size:.85rem;overflow-wrap:anywhere}#searchSources a{color:var(--focus)}
+.about{margin-top:1.25rem;padding:1rem 0;display:flex;gap:1rem;align-items:center;border-top:1px solid var(--line)}.about img{width:56px;height:76px;object-fit:contain}.about p{margin:0}.about a{color:var(--focus)}
+@media(min-width:1100px){.wrap{max-width:1450px}.grid{grid-template-columns:minmax(320px,390px) minmax(0,1fr)}}
+[hidden]{display:none!important}
+</style>
+</head>
+<body>
+<div class="wrap">
+<header>
+ <div class="brand"><img src="assets/ross-icon.png" alt="CT Ross logo"><div><h1>Ross Focus Master</h1><p class="sub">Pick one thing. Start small. Keep going.</p></div></div>
+ <button id="themeBtn" type="button" aria-label="Switch light or dark mode">Theme: Auto</button>
+</header>
+<nav class="quicknav" aria-label="Workspace"><a href="#timerH">Timer</a><a href="#orderH">Task board</a><a href="#planH">Create tasks</a><a href="#cleanH">Areas</a><a href="#progH">Progress</a><a href="#listsH">Saved lists</a></nav>
+<div class="grid">
+<div class="stack">
+ <section class="card" aria-labelledby="timerH">
+  <h2 id="timerH" class="sr">Timer</h2>
+  <p id="modeLabel" class="mode">Focus</p>
+  <div class="ringbox">
+   <svg viewBox="0 0 200 200" aria-hidden="true"><defs><linearGradient id="gF" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#5b6cff"/><stop offset="1" stop-color="#33c3a5"/></linearGradient><linearGradient id="gB" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ff8a5b"/><stop offset="1" stop-color="#ffc35b"/></linearGradient></defs><circle cx="100" cy="100" r="88" fill="none" stroke="var(--ring-bg)" stroke-width="12"/><circle id="ringFg" cx="100" cy="100" r="88" fill="none" stroke="var(--accent)" stroke-width="12" stroke-linecap="round"/></svg>
+   <div class="time"><b id="clock" role="timer" aria-live="off">25:00</b><span id="nowTask">No task chosen</span></div>
+  </div>
+  <p id="status" class="sr" aria-live="polite"></p>
+  <div class="controls">
+   <button id="startBtn" class="primary" type="button">Start</button>
+   <button id="pauseBtn" type="button" disabled>Pause</button>
+   <button id="resetBtn" type="button">Reset</button>
+  </div>
+  <p class="small" style="text-align:center">Web beta: keep the app open for timer alarms. iPhone may suspend the timer sound while locked or in the background.</p>
+  <div class="row" style="margin-top:1rem">
+   <div><label for="focusMin">Focus minutes</label><input id="focusMin" type="number" min="1" max="180" value="25"></div>
+   <div><label for="breakMin">Break minutes</label><input id="breakMin" type="number" min="1" max="60" value="5"></div>
+  </div>
+  <div id="androidAlarms" hidden style="margin-top:1rem">
+   <h3 style="margin-bottom:.35rem">Android background alarms</h3>
+   <p class="small" id="androidAlarmStatus" role="status">Checking alarm permissions…</p>
+   <div class="controls" style="flex-wrap:wrap">
+    <button type="button" id="enableExact">Allow alarms &amp; reminders</button>
+    <button type="button" id="enableNotifications">Allow notifications</button>
+    <button type="button" id="enableOverlay">Allow display over apps</button>
+   </div>
+   <p class="small">Allow alarms and notifications so the timer can alert you with the screen off. Display over apps is optional and adds a dismissible pop-up when another app is open.</p>
+  </div>
+  <details style="margin-top:1rem"><summary style="cursor:pointer;font-weight:600">Alarm settings</summary>
+   <div class="row" style="margin-top:.5rem">
+    <div><label for="alarmSound">Sound</label><select id="alarmSound"><option value="chime">Gentle chime</option><option value="bell">Bell</option><option value="beep">Loud alarm</option><option value="none">Silent (pop-up only)</option></select></div>
+    <div><label for="alarmVol">Volume</label><input id="alarmVol" type="range" min="0.05" max="1" step="0.05" value="0.6"></div>
+   </div>
+   <label class="check" style="margin-top:.5rem"><input id="alarmRepeat" type="checkbox" checked> Keep ringing until I stop it (up to 2 minutes)</label>
+   <label class="check"><input id="alarmBreak" type="checkbox" checked> Also ring when a break ends</label>
+   <label class="check"><input id="alarmNotify" type="checkbox"> Show a system notification too</label>
+   <button type="button" id="alarmTest" style="margin-top:.5rem">Test alarm</button>
+  </details>
+  <div class="presets" role="group" aria-label="Presets" style="margin-top:.75rem">
+   <button type="button" data-preset="10,3">10 / 3</button>
+   <button type="button" data-preset="25,5">25 / 5</button>
+   <button type="button" data-preset="45,10">45 / 10</button>
+  </div>
+ </section>
+ <section class="card" aria-labelledby="cleanH">
+  <h2 id="cleanH">Cleaning without the overwhelm</h2>
+  <p class="small" style="margin-top:0">Pick an area. It's split into small jobs, about 5–10 minutes each, sorted by type (trash, then dishes, then laundry) so you don't jump around the room.</p>
+  <div class="row" style="margin-bottom:.75rem"><div><label for="depth">How much to do</label><select id="depth"><option value="quick">Quick tidy (daily)</option><option value="weekly" selected>Weekly clean</option><option value="monthly">Monthly jobs</option></select></div></div>
+  <div class="presets" role="group" aria-label="Cleaning areas" id="areaBtns"></div>
+  <details style="margin-top:1rem" id="builder"><summary style="cursor:pointer;font-weight:600">Make your own area</summary>
+   <form id="areaForm" style="margin-top:.5rem">
+    <label for="areaName">Area name</label><input id="areaName" placeholder="e.g. Floors (senior dog)" required>
+    <div class="tactions"><button type="button" id="areaSuggest">Generate steps in app</button><button type="button" id="areaAddNow">Add generated steps to tasks</button><button type="button" id="areaWeb">Search web &amp; import steps</button></div>
+    <label for="areaSteps" style="margin-top:.5rem">Steps, in order, one per line: step, minutes, tiny first step (optional)</label>
+    <textarea id="areaSteps" rows="6" placeholder="Sweep up dog hair, 10, Get the broom&#10;Mop with pH-neutral cleaner, 15&#10;Enzyme spray on spots, 5&#10;Let floors dry, 10"></textarea>
+    <p class="small" id="suggestNote" aria-live="polite" style="margin:.25rem 0"></p>
+    <div class="tactions"><button type="submit" class="primary">Save area</button><button type="button" id="areaCancel">Clear</button></div>
+   </form>
+   <p class="small">Your own areas (marked with a star) always keep their steps in order. Edit or delete them here:</p>
+   <ul id="myAreas" class="parked"></ul>
+  </details>
+  <details style="margin-top:1rem"><summary style="cursor:pointer;font-weight:600">Tips that often help</summary>
+   <ul class="parked">
+    <li>Work top to bottom and dry before wet: dust, then vacuum, then mop. Do floors last, working toward the door.</li>
+    <li>Spray the toilet, shower or greasy stove first so the cleaner can soak while you do something else.</li>
+    <li>Never mix bleach with ammonia or vinegar.</li>
+    <li>Start with trash. It's quick and you see the difference right away.</li>
+    <li>Do one type at a time: all trash, then all dishes, then all clothes.</li>
+    <li>Use a "doesn't belong here" basket. Don't walk things back to other rooms mid-task.</li>
+    <li>Try the 5-things rule: put away just 5 things. Stopping after that still counts.</li>
+    <li>Short sprints beat long sessions. Use 10/3.</li>
+    <li>Put on music or a podcast, or clean while a friend is on a call.</li>
+    <li>Done is better than perfect. Tidy, then clean, then deep clean another day.</li>
+   </ul></details>
+ </section>
+ <section class="card" aria-labelledby="parkH">
+  <h2 id="parkH">Park a distracting thought</h2>
+  <form id="parkForm" class="row"><div><label for="parkIn" class="sr">Thought</label><input id="parkIn" placeholder="Write it down, deal with it later" autocomplete="off"></div><button type="submit">Park it</button></form>
+  <ul id="parked" class="parked"></ul>
+  <button id="clearParked" type="button" style="margin-top:.5rem">Clear parked thoughts</button>
+ </section>
+</div>
+<div class="stack">
+ <section class="card" aria-labelledby="orderH">
+  <h2 id="orderH">Task board</h2>
+  <p class="small">Score = importance × 3 + due (today 6, this week 3, later 0) + 4 if it matches your goal.</p>
+  <div id="nudge" class="nudge" hidden role="alertdialog" aria-labelledby="nudgeT"><p id="nudgeT" style="margin:0 0 .5rem"></p><div class="tactions"><button type="button" id="nudgeStay" class="primary">Stay on my top task</button><button type="button" id="nudgeSwitch">Switch anyway</button></div></div>
+  <div class="tactions" style="margin-bottom:.75rem"><button type="button" id="resetOrder" hidden>Back to suggested order</button><button type="button" id="resetTasks">Reset task list</button><button type="button" id="groupView" aria-pressed="true">Grouped view</button><button type="button" id="collapseAll">Collapse groups</button></div>
+  <div id="resetConfirm" class="nudge" hidden><p>Remove all current tasks, including completed ones, and reset the timer? Your saved lists, goal, areas, and progress history will stay.</p><div class="tactions"><button id="resetYes" type="button" class="primary">Reset all tasks</button><button id="resetNo" type="button">Cancel</button></div></div>
+  <p class="small" id="orderHelp" style="margin-top:0">Expand a group to focus on its tasks. Numbers show the suggested priority across the board. Switch to list view to reorder.</p>
+  <ol id="list"></ol>
+  <p id="empty" class="small">Add a task to see your order.</p>
+ </section>
+ <section class="card" aria-labelledby="planH">
+  <h2 id="planH">Plan</h2>
+  <label for="goal">My main goal today</label>
+  <input id="goal" placeholder="e.g. Finish the client proposal">
+  <p style="font-weight:600;margin:1rem 0 .25rem" id="energyL">Current energy</p>
+  <div class="energy" role="group" aria-labelledby="energyL">
+   <button type="button" data-energy="low" aria-pressed="false">Low</button>
+   <button type="button" data-energy="okay" aria-pressed="true">Okay</button>
+   <button type="button" data-energy="locked" aria-pressed="false">Locked in</button>
+  </div>
+  <p class="small" id="energyNote"></p>
+  <form id="taskForm" style="margin-top:1.25rem">
+   <h3 style="margin:0 0 .5rem;font-size:1.15rem">Add a task</h3>
+   <div class="row">
+    <div style="flex-basis:100%"><label for="tName">Task</label><input id="tName" required></div>
+    <div style="flex-basis:100%"><label for="tStep">Tiny first step</label><input id="tStep" placeholder="e.g. Open the doc and write one line"></div>
+    <div><label for="tImp">Importance</label><select id="tImp"><option value="1">1 · Low</option><option value="2" selected>2 · Medium</option><option value="3">3 · High</option></select></div>
+    <div><label for="tDue">Due date</label><input id="tDue" type="date"></div>
+    <div><label for="tMin">Minutes</label><input id="tMin" type="number" min="1" value="25" required></div>
+   </div>
+   <label class="check" style="margin-top:.75rem"><input id="tGoal" type="checkbox"> Matches my main goal</label>
+   <button class="primary" type="submit" style="margin-top:.75rem">Add task</button>
+  </form>
+  <form id="bulkForm" style="margin-top:1.5rem">
+   <h3 style="margin:0 0 .25rem;font-size:1.15rem">Add several at once</h3>
+   <label for="generateTask">What do you need to do?</label>
+   <input id="generateTask" placeholder="e.g. Organize the garage or prepare for a meeting">
+   <div class="tactions"><button type="button" id="liveSearch" class="primary">Search web &amp; generate</button><button type="button" id="generateList">Offline preview</button><button type="button" id="generateAdd">Offline add</button></div>
+   <p class="small" id="generateStatus" aria-live="polite">Web search sends your task to a search provider. Avoid private information. Review results before adding; estimates are approximate.</p>
+   <div id="searchPreview" hidden>
+    <h3>Review web-generated steps</h3>
+    <p id="searchSummary" class="small"></p>
+    <label for="webSteps">One task per line: task | minutes | first step</label>
+    <textarea id="webSteps" rows="7"></textarea>
+    <details><summary>Sources</summary><ul id="searchSources"></ul></details>
+    <div class="tactions"><button id="importWeb" class="primary" type="button">Add these tasks</button><button id="cancelWeb" type="button">Cancel</button></div>
+   </div>
+   <p class="small" id="bulkHelp" style="margin:0 0 .5rem">One task per line. Optional extras after commas: minutes, importance (1-3), due (today, week, or a date like 2027-01-04), "goal". Example: <b>Email Sam, 10, 2, today</b></p>
+   <label for="bulkIn" class="sr">Tasks, one per line</label>
+   <textarea id="bulkIn" rows="5" aria-describedby="bulkHelp" placeholder="Draft proposal, 50, 3, today, goal&#10;Pay phone bill, 5, 2, week&#10;Clean desk"></textarea>
+   <button class="primary" type="submit" style="margin-top:.5rem">Add all and prioritize</button>
+  </form>
+ </section>
+ <section class="card" aria-labelledby="progH">
+  <h2 id="progH">My progress</h2>
+  <div class="tactions" role="group" aria-label="Time range"><button type="button" data-range="7" aria-pressed="true">7 days</button><button type="button" data-range="30" aria-pressed="false">30 days</button></div>
+  <div class="kpis" id="kpis"></div>
+  <div id="chart" aria-hidden="true"></div>
+  <p class="small" id="chartText"></p>
+  <details style="margin-top:.75rem"><summary style="cursor:pointer;font-weight:600">Day-by-day history</summary><div id="days"></div></details>
+  <div class="tactions" style="margin-top:.75rem"><button type="button" id="exportCsv">Download history (spreadsheet)</button></div>
+ </section>
+ <section class="card" aria-labelledby="listsH">
+  <h2 id="listsH">Saved task lists</h2>
+  <p class="small" style="margin-top:0">Save your current open tasks as a list you can load again, like "Weekday morning" or "Sunday reset".</p>
+  <form id="saveListForm" class="row"><div><label for="listName">List name</label><input id="listName" placeholder="e.g. Sunday reset" required></div><button type="submit" class="primary">Save current tasks</button></form>
+  <ul id="lists" class="parked"></ul>
+ </section>
+</div>
+</div>
+<footer class="about"><img src="assets/ross-logo.png" alt="CT Ross"><div><p><strong>Ross Focus Master 2.0 Web Beta</strong></p><p class="small">Find your focus, one task at a time. <a id="contactDeveloper" href="mailto:btw.imchris@gmail.com?subject=Ross%20Focus%20Master%20%E2%80%94%20Feedback" target="_blank" rel="noopener">Contact developer</a></p></div></footer>
+</div>
+<div id="alarm" class="overlay" hidden><div class="alarmbox" role="alertdialog" aria-modal="true" aria-labelledby="alarmT" aria-describedby="alarmD">
+ <span class="bell" aria-hidden="true">&#128276;</span><h2 id="alarmT">Focus time is up</h2><p id="alarmD" class="sub"></p>
+ <div class="tactions"><button type="button" id="alarmStop" class="primary">Stop alarm</button><button type="button" id="alarmNext">Stop and start next</button><button type="button" id="alarmSnooze">5 more minutes</button></div>
+ <p class="small" style="margin-bottom:0">Press Esc to stop the alarm</p></div></div>
+<script>
+(function(){
+const $=s=>document.querySelector(s);
+const KEY='oneThing.v1';
+const C=2*Math.PI*88;
+let S={goal:'',energy:'okay',tasks:[],parked:[],focus:25,brk:5,currentId:null,theme:'auto',
+ timer:{mode:'focus',running:false,endAt:0,remaining:25*60,total:25*60}};
+try{const s=JSON.parse(localStorage.getItem(KEY));if(s)S=Object.assign(S,s);}catch(e){}
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S));}catch(e){}};
+const esc=t=>String(t).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const ring=$('#ringFg');ring.style.strokeDasharray=C;
+
+/* theme */
+function applyTheme(){const r=document.documentElement;if(S.theme==='auto')r.removeAttribute('data-theme');else r.setAttribute('data-theme',S.theme);$('#themeBtn').textContent='Theme: '+S.theme[0].toUpperCase()+S.theme.slice(1);}
+$('#themeBtn').addEventListener('click',()=>{S.theme={auto:'light',light:'dark',dark:'auto'}[S.theme];applyTheme();save();});
+
+/* timer */
+const T=S.timer;
+const nativeAlarm=window.Capacitor&&window.Capacitor.isNativePlatform()&&window.Capacitor.isPluginAvailable('FocusAlarm')?window.Capacitor.Plugins.FocusAlarm:null;
+if(nativeAlarm)$('#contactDeveloper').onclick=e=>{e.preventDefault();nativeAlarm.contactDeveloper().catch(err=>alert(err.message||'No email app is configured.'));};
+let nativeQueue=Promise.resolve(),nativeStatus=null,modalDeadline=0,finishing=false;
+const queueNative=fn=>{nativeQueue=nativeQueue.catch(()=>{}).then(fn).catch(e=>{say(e.message||'Android alarm unavailable');});return nativeQueue;};
+function showNativeStatus(p){
+ if(!p)return;nativeStatus=p;
+ $('#androidAlarmStatus').textContent=(p.exact?'✓ Alarms allowed':'Alarms not allowed — timer may only ring in this app')+' · '+(p.notifications?'✓ Notifications allowed':'Notifications not allowed')+' · '+(p.overlay?'✓ Pop-up allowed':'Pop-up off');
+ $('#enableExact').hidden=p.exact;$('#enableNotifications').hidden=p.notifications;$('#enableOverlay').hidden=p.overlay;
+}
+function syncNative(force=false){
+ if(!nativeAlarm)return Promise.resolve();
+ return queueNative(async()=>{
+  let p=await nativeAlarm.status();showNativeStatus(p);
+  if(modalDeadline&&p.dismissed===modalDeadline){clearWebAlarm();modalDeadline=0;}
+  if(!T.running||T.endAt<=Date.now())return;
+  if(T.mode==='break'&&!S.alarm.onBreak){if(p.scheduled)await nativeAlarm.cancel();T.nativeDeadline=0;save();return;}
+  if(!p.exact){T.nativeDeadline=0;save();return;}
+  const deadline=Math.round(T.endAt);
+  if(!force&&p.scheduled===deadline)return;
+  try{
+   await nativeAlarm.schedule({deadline,title:T.mode==='focus'?'Focus time is up':'Break is over',body:T.mode==='focus'?'Your break is ready.':'Ready for another focus session?',sound:S.alarm.sound,volume:S.alarm.vol,repeat:S.alarm.repeat});
+   if(T.running&&Math.round(T.endAt)===deadline){T.nativeDeadline=deadline;save();}
+  }catch(e){say(e.message||'Background alarm could not be scheduled');}
+ });
+}
+function cancelNative(){T.nativeDeadline=0;if(nativeAlarm)queueNative(()=>nativeAlarm.cancel());}
+async function enableNative(kind){if(!nativeAlarm)return;try{await nativeAlarm[kind]();await syncNative();}catch(e){say(e.message||'Permission settings unavailable');}}
+async function firstAlarmPermissions(){
+ if(!nativeAlarm)return;
+ if(!S.androidPrompted){S.androidPrompted=true;save();let p=await nativeAlarm.status();
+  if(!p.notifications)await nativeAlarm.requestNotifications();
+  if(!p.exact)await nativeAlarm.requestExact();
+ }
+ await syncNative();
+}
+
+const fmt=s=>{s=Math.max(0,Math.ceil(s));return String(Math.floor(s/60)).padStart(2,'0')+':'+String(s%60).padStart(2,'0');};
+function left(){return T.running?(T.endAt-Date.now())/1000:T.remaining;}
+function draw(){
+ const l=left();$('#clock').textContent=fmt(l);
+ ring.style.strokeDashoffset=C*(1-Math.max(0,Math.min(1,l/T.total)));
+ ring.style.stroke=T.mode==='focus'?'url(#gF)':'url(#gB)';const rb=document.querySelector('.ringbox');rb.classList.toggle('running',T.running);rb.classList.toggle('isbreak',T.mode==='break');
+ const m=$('#modeLabel');m.textContent=T.mode==='focus'?'Focus':'Break';m.className='mode'+(T.mode==='break'?' break':'');
+ document.title=(T.running?fmt(l)+' · ':'')+'Ross Focus Master';
+ $('#startBtn').disabled=T.running||(T.remaining<T.total&&!T.running);
+ $('#startBtn').textContent='Start';
+ const p=$('#pauseBtn');p.disabled=!T.running&&T.remaining>=T.total;p.textContent=T.running?'Pause':'Resume';
+ const cur=S.tasks.find(t=>t.id===S.currentId&&!t.done);$('#nowTask').textContent=T.mode==='break'?'Rest your eyes':(cur?cur.name:'No task chosen');
+}
+function say(t){$('#status').textContent=t;}
+function setLen(){T.total=(T.mode==='focus'?S.focus:S.brk)*60;T.remaining=T.total;T.running=false;}
+function start(){if(T.running)return;T.endAt=Date.now()+T.remaining*1000;T.running=true;save();draw();say((T.mode==='focus'?'Focus':'Break')+' started');syncNative();firstAlarmPermissions().catch(()=>{});}
+function pause(){if(!T.running)return;T.remaining=Math.max(0,(T.endAt-Date.now())/1000);T.running=false;cancelNative();save();draw();say('Paused');}
+function toggle(){if(T.running)pause();else start();}
+function reset(){setLen();cancelNative();stopAlarm();save();draw();say('Reset');}
+let AC=null,alarmLoop=null,alarmUntil=0;
+function ac(){if(!AC)AC=new (window.AudioContext||window.webkitAudioContext)();if(AC.state==='suspended')AC.resume();return AC;}
+document.addEventListener('pointerdown',()=>{try{ac();}catch(e){}},{once:true});
+function tone(f,t,d,type,v){const a=ac(),o=a.createOscillator(),g=a.createGain();o.type=type;o.frequency.value=f;g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(v,t+.02);g.gain.exponentialRampToValueAtTime(.0005,t+d);o.connect(g).connect(a.destination);o.start(t);o.stop(t+d+.05);}
+function playSound(){const k=S.alarm.sound,v=S.alarm.vol;if(k==='none')return;try{const t=ac().currentTime;
+ if(k==='chime')[523.25,659.25,783.99].forEach((f,i)=>tone(f,t+i*.3,1.4,'sine',v*.5));
+ else if(k==='bell')[0,.6].forEach(o=>{tone(880,t+o,1.6,'triangle',v*.5);tone(1320,t+o,1.2,'sine',v*.2);});
+ else for(let i=0;i<4;i++)tone(1000,t+i*.25,.15,'square',v*.25);}catch(e){}}
+function clearWebAlarm(){clearInterval(alarmLoop);alarmLoop=null;$('#alarm').hidden=true;document.title='Ross Focus Master';}
+function stopAlarm(){clearWebAlarm();if(nativeAlarm&&modalDeadline){modalDeadline=0;queueNative(()=>nativeAlarm.dismiss());}}
+function ringAlarm(title,desc,native=false){if(!native)playSound();$('#alarmT').textContent=title;$('#alarmD').textContent=desc;$('#alarm').hidden=false;$('#alarmStop').focus();
+ clearInterval(alarmLoop);alarmUntil=Date.now()+120000;let f=0;
+ alarmLoop=setInterval(()=>{document.title=(f++%2?'⏰ ':'')+title;if(!native&&S.alarm.repeat&&Date.now()<alarmUntil&&f%5===0)playSound();if(Date.now()>=alarmUntil)clearInterval(alarmLoop);},500);
+ if(!nativeAlarm&&S.alarm.notify&&'Notification' in window&&Notification.permission==='granted'){try{new Notification(title,{body:desc,requireInteraction:true});}catch(e){}}}
+async function finish(){
+ if(finishing||!T.running)return;finishing=true;
+ const was=T.mode,deadline=Math.round(T.endAt),length=T.total;
+ let p=null;if(nativeAlarm){await nativeQueue;try{p=await nativeAlarm.status();}catch(e){}}
+ if(!T.running||Math.round(T.endAt)!==deadline){finishing=false;return;}
+ const delivered=!!p&&(p.scheduled===deadline||p.fired===deadline);
+ const dismissed=!!p&&p.dismissed===deadline;
+ if(was==='focus')logSession(length/60);T.mode=was==='focus'?'break':'focus';setLen();T.nativeDeadline=0;save();draw();
+ const cur=S.tasks.find(t=>t.id===S.currentId&&!t.done);
+ if(!dismissed){
+  if(was==='focus'){modalDeadline=delivered?deadline:0;ringAlarm('Focus time is up','Nice work'+(cur?' on "'+cur.name+'"':'')+'. Your '+S.brk+'-minute break is ready.',delivered);$('#alarmNext').textContent='Start break';}
+  else if(S.alarm.onBreak){modalDeadline=delivered?deadline:0;ringAlarm('Break is over','Ready for '+S.focus+' minutes'+(cur?' on "'+cur.name+'"':'')+'?',delivered);$('#alarmNext').textContent='Start focus';}
+ }
+ say(T.mode==='break'?'Focus done. Break is ready.':'Break over. Focus is ready.');finishing=false;
+}
+$('#alarmStop').addEventListener('click',stopAlarm);
+$('#alarmNext').addEventListener('click',()=>{stopAlarm();start();});
+$('#alarmSnooze').addEventListener('click',()=>{stopAlarm();T.mode='focus';T.total=T.remaining=300;T.running=false;start();say('5 more minutes');});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('#alarm').hidden)stopAlarm();},true);
+S.alarm=Object.assign({sound:'chime',vol:.6,repeat:true,onBreak:true,notify:false},S.alarm||{});
+$('#alarmSound').value=S.alarm.sound;$('#alarmVol').value=S.alarm.vol;$('#alarmRepeat').checked=S.alarm.repeat;$('#alarmBreak').checked=S.alarm.onBreak;$('#alarmNotify').checked=S.alarm.notify;
+$('#alarmSound').addEventListener('change',e=>{S.alarm.sound=e.target.value;save();playSound();syncNative(true);});
+$('#alarmVol').addEventListener('change',e=>{S.alarm.vol=+e.target.value;save();playSound();syncNative(true);});
+$('#alarmRepeat').addEventListener('change',e=>{S.alarm.repeat=e.target.checked;save();syncNative(true);});
+$('#alarmBreak').addEventListener('change',e=>{S.alarm.onBreak=e.target.checked;save();syncNative(true);});
+$('#alarmNotify').addEventListener('change',e=>{S.alarm.notify=e.target.checked;save();if(e.target.checked&&'Notification' in window)Notification.requestPermission().then(p=>{if(p!=='granted'){S.alarm.notify=false;e.target.checked=false;save();say('Notifications were not allowed');}});});
+$('#alarmTest').addEventListener('click',()=>ringAlarm('Test alarm','This is how your alarm will look and sound.'));
+function tick(){if(T.running&&Date.now()>=T.endAt)finish();draw();}
+setInterval(tick,500);
+document.addEventListener('visibilitychange',()=>{tick();if(!document.hidden)syncNative();});
+window.addEventListener('focus',()=>{tick();syncNative();});
+if(nativeAlarm){
+ $('#androidAlarms').hidden=false;$('#alarmNotify').closest('label').hidden=true;
+ $('#enableExact').onclick=()=>enableNative('requestExact');
+ $('#enableNotifications').onclick=()=>enableNative('requestNotifications');
+ $('#enableOverlay').onclick=()=>enableNative('requestOverlay');
+ setInterval(()=>{if(!document.hidden&&modalDeadline)syncNative();},1500);
+}
+
+$('#startBtn').addEventListener('click',start);
+$('#pauseBtn').addEventListener('click',toggle);
+$('#resetBtn').addEventListener('click',reset);
+function setTimes(f,b){S.focus=f;S.brk=b;$('#focusMin').value=f;$('#breakMin').value=b;if(!T.running)setLen();save();draw();}
+document.querySelectorAll('[data-preset]').forEach(b=>b.addEventListener('click',()=>{const[f,k]=b.dataset.preset.split(',').map(Number);setTimes(f,k);}));
+$('#focusMin').addEventListener('change',e=>setTimes(Math.max(1,+e.target.value||25),S.brk));
+$('#breakMin').addEventListener('change',e=>setTimes(S.focus,Math.max(1,+e.target.value||5)));
+document.addEventListener('keydown',e=>{const tag=(e.target.tagName||'');if(/INPUT|SELECT|TEXTAREA|BUTTON/.test(tag)||!$('#alarm').hidden)return;if(e.code==='Space'){e.preventDefault();toggle();if(!T.running&&T.remaining>=T.total)start();}else if(e.key==='r'||e.key==='R')reset();});
+
+/* planner */
+const ENERGY={low:[10,3,'Low energy: 10/3 sessions, and a short task goes first.'],okay:[25,5,'Okay energy: 25/5 sessions.'],locked:[45,10,'Locked in: 45/10 sessions.']};
+function setEnergy(e,apply){S.energy=e;document.querySelectorAll('[data-energy]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.energy===e));$('#energyNote').textContent=ENERGY[e][2];if(apply)setTimes(ENERGY[e][0],ENERGY[e][1]);save();render();}
+document.querySelectorAll('[data-energy]').forEach(b=>b.addEventListener('click',()=>setEnergy(b.dataset.energy,true)));
+$('#goal').addEventListener('input',e=>{S.goal=e.target.value;save();});
+function todayStr(){const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');}
+function dueInfo(due){if(!due)return[0,'no due date'];const t=new Date(todayStr()+'T00:00'),d=new Date(due+'T00:00');const days=Math.round((d-t)/864e5);if(days<0)return[6,'overdue'];if(days===0)return[6,'due today'];if(days<=7)return[3,'due this week'];return[0,'due later'];}
+const IMP={1:'low',2:'medium',3:'high'};
+function ordered(){
+ const open=S.tasks.filter(t=>!t.done).map(t=>{const[d,dl]=dueInfo(t.due);return Object.assign({},t,{score:t.imp*3+d+(t.goal?4:0),dueLabel:dl,dueScore:d});});
+ open.sort((a,b)=>b.score-a.score||a.mins-b.mins);
+ // keep steps of one area in their set order (e.g. sweep before mop)
+ const grp={};open.forEach((t,i)=>{if(t.grp)(grp[t.grp]=grp[t.grp]||[]).push(i);});
+ Object.values(grp).forEach(ix=>{const items=ix.map(i=>open[i]).sort((a,b)=>a.seq-b.seq);ix.forEach((i,k)=>{open[i]=items[k];});});
+ if(S.manual&&S.manual.length){const pos=id=>{const k=S.manual.indexOf(id);return k<0?1e6:k;};
+  const base=open.map(t=>t.id);open.sort((a,b)=>(pos(a.id)-pos(b.id))||(base.indexOf(a.id)-base.indexOf(b.id)));open.forEach(t=>{t.manual=S.manual.includes(t.id);});return open;}
+ if(S.energy==='low'){const i=open.findIndex(t=>t.mins<=15);if(i>0){const[q]=open.splice(i,1);q.quick=true;open.unshift(q);}else if(i===0)open[0].quick=true;}
+ return open;
+}
+function render(){
+ const list=$('#list'),open=ordered(),done=S.tasks.filter(t=>t.done);
+ if(!S.currentId||!open.some(t=>t.id===S.currentId))S.currentId=open[0]?open[0].id:null;
+ $('#empty').hidden=S.tasks.length>0;
+ let h='',cards=[];
+ open.forEach((t,i)=>{
+  h='';
+  const cur=t.id===S.currentId,later=i>=3,ses=Math.max(1,Math.ceil(t.mins/S.focus));
+  let why='Score '+t.score+': '+IMP[t.imp]+' importance ('+t.imp*3+'), '+t.dueLabel+' (+'+t.dueScore+')'+(t.goal?', matches your goal (+4)':'')+'.';
+  if(t.grp)why+=' Step '+t.seq+' of '+esc(t.grpName)+', kept in order.';
+  if(t.manual)why='You placed this here. '+why;
+  if(t.quick)why='Moved to the top because your energy is low and this takes '+t.mins+' minutes or less. '+why;
+  h+='<li draggable="true" tabindex="-1" data-id="'+t.id+'" class="'+(cur?'current ':'')+(later?'later':'')+'"><div class="thead"><span class="rank">'+(i+1)+'.</span><span class="tname">'+esc(t.name)+'</span>'+(cur?'<span class="tag now">Now</span>':'')+(later?'<span class="tag">Later</span>':'')+'</div>'+
+  (t.step?'<p class="step">First step: '+esc(t.step)+'</p>':'')+
+  '<p class="meta">'+t.mins+' min · '+ses+' session'+(ses>1?'s':'')+' of '+S.focus+' min'+(t.due?' · due '+esc(t.due):'')+'</p><p class="why">'+why+'</p>'+
+  '<div class="tactions"><button type="button" data-act="up" data-id="'+t.id+'" aria-label="Move '+esc(t.name)+' up"'+(i===0?' disabled':'')+'>&#8593;</button><button type="button" data-act="down" data-id="'+t.id+'" aria-label="Move '+esc(t.name)+' down"'+(i===open.length-1?' disabled':'')+'>&#8595;</button><button type="button" data-act="focus" data-id="'+t.id+'">Focus</button><button type="button" data-act="done" data-id="'+t.id+'">Done</button><button type="button" data-act="del" data-id="'+t.id+'" aria-label="Remove '+esc(t.name)+'">Remove</button></div></li>';
+  cards.push({t,html:h});
+ });
+ done.forEach(t=>{h='<li class="done"><div class="thead"><span class="tname">'+esc(t.name)+'</span><span class="tag">Done</span></div><div class="tactions"><button type="button" data-act="undo" data-id="'+t.id+'">Undo</button><button type="button" data-act="del" data-id="'+t.id+'" aria-label="Remove '+esc(t.name)+'">Remove</button></div></li>';cards.push({t,html:h});});
+ const grouped=S.grouped!==false;
+ list.classList.toggle('grouped',grouped);$('#groupView').setAttribute('aria-pressed',grouped);$('#groupView').textContent=grouped?'Grouped view':'List view';$('#collapseAll').hidden=!grouped;
+ if(grouped){
+  const groups=new Map();
+  for(const card of cards){const t=card.t,label=t.grpName||'Individual tasks';const key='group:'+label;const g=groups.get(key)||{label,cards:[]};g.cards.push(card);groups.set(key,g);}
+  S.collapsedGroups=S.collapsedGroups||{};
+  list.innerHTML=Array.from(groups,([key,g])=>{
+   const collapsed=Object.prototype.hasOwnProperty.call(S.collapsedGroups,key)?!!S.collapsedGroups[key]:!g.cards.some(c=>c.t.id===S.currentId)&&g.cards.length>2;
+   const done=g.cards.filter(c=>c.t.done).length;
+   return '<li class="groupCard"><button type="button" class="groupHeader" data-group="'+esc(key)+'" aria-expanded="'+(!collapsed)+'"><span class="groupName">'+(collapsed?'▸ ':'▾ ')+esc(g.label)+'</span><span class="groupCount">'+done+'/'+g.cards.length+' done</span></button><ol class="groupTasks" '+(collapsed?'hidden':'')+'>'+g.cards.map(c=>c.html).join('')+'</ol></li>';
+  }).join('');
+ }else list.innerHTML=cards.map(c=>c.html).join('');
+ $('#resetTasks').disabled=!S.tasks.length;$('#resetOrder').hidden=!(S.manual&&S.manual.length);save();draw();
+}
+$('#groupView').onclick=()=>{S.grouped=S.grouped===false;render();};
+$('#collapseAll').onclick=()=>{const heads=[...document.querySelectorAll('.groupHeader')],collapse=heads.some(h=>h.getAttribute('aria-expanded')==='true');S.collapsedGroups=S.collapsedGroups||{};heads.forEach(h=>S.collapsedGroups[h.dataset.group]=collapse);render();$('#collapseAll').textContent=collapse?'Expand groups':'Collapse groups';};
+$('#list').addEventListener('click',e=>{const g=e.target.closest('[data-group]');if(g){S.collapsedGroups=S.collapsedGroups||{};S.collapsedGroups[g.dataset.group]=g.getAttribute('aria-expanded')==='true';render();const next=[...document.querySelectorAll('.groupHeader')].find(h=>h.dataset.group===g.dataset.group);if(next)next.focus();return;}
+ const b=e.target.closest('button[data-act]');if(!b)return;const id=b.dataset.id,t=S.tasks.find(x=>x.id===id);if(!t)return;const a=b.dataset.act;
+ if(a==='focus'){const top=ordered()[0];
+  if(T.running&&T.mode==='focus'&&S.currentId&&S.currentId!==id){const c=S.tasks.find(x=>x.id===S.currentId);return askSwitch('You are mid-session on "'+c.name+'". Switching now breaks your focus. Park the urge instead?',id);}
+  if(top&&top.id!==id&&S.currentId===top.id){return askSwitch('"'+top.name+'" is your top priority. Is switching to "'+t.name+'" really the best use of this session?',id);}
+  focusOn(id);return;}
+ if(a==='done'){t.done=true;logDone(t);S.currentId=null;const nx=ordered()[0];say(t.name+' done. Nice work.'+(nx?' Next up: '+nx.name+'. First step: '+(nx.step||'just begin')+'.':''));}
+ if(a==='up'||a==='down'){moveTask(id,a==='up'?-1:1);return;}
+ if(a==='undo'){t.done=false;S.history=S.history.filter(h=>h.id!==t.id);renderProgress();}
+ if(a==='del')S.tasks=S.tasks.filter(x=>x.id!==id);
+ render();});
+$('#taskForm').addEventListener('submit',e=>{e.preventDefault();const n=$('#tName').value.trim();if(!n)return;
+ S.tasks.push({id:Date.now().toString(36)+Math.random().toString(36).slice(2,6),name:n,step:$('#tStep').value.trim(),imp:+$('#tImp').value,due:$('#tDue').value,mins:Math.max(1,+$('#tMin').value||25),goal:$('#tGoal').checked,done:false});
+ e.target.reset();$('#tMin').value=25;$('#tName').focus();render();});
+
+let pending=null;
+function focusOn(id){const t=S.tasks.find(x=>x.id===id);S.currentId=id;if(T.mode!=='focus'){T.mode='focus';setLen();cancelNative();}$('#nudge').hidden=true;render();say('Now focusing on '+t.name);}
+function askSwitch(msg,id){pending=id;$('#nudgeT').textContent=msg;$('#nudge').hidden=false;$('#nudgeStay').focus();}
+$('#nudgeStay').addEventListener('click',()=>{const t=S.tasks.find(x=>x.id===pending);$('#nudge').hidden=true;if(t){S.parked.push('Later: '+t.name);renderParked();save();}pending=null;say('Staying on track. The other task is parked.');});
+$('#nudgeSwitch').addEventListener('click',()=>{if(pending)focusOn(pending);pending=null;});
+function parseDue(v){v=v.toLowerCase();const d=new Date();if(v==='today')return todayStr();if(v==='tomorrow'){d.setDate(d.getDate()+1);}else if(v==='week'||v==='this week'){d.setDate(d.getDate()+5);}else if(/^\d{4}-\d{2}-\d{2}$/.test(v))return v;else return '';return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');}
+$('#bulkForm').addEventListener('submit',e=>{e.preventDefault();let n=0;
+ $('#bulkIn').value.split('\n').forEach(line=>{const parts=line.split(',').map(x=>x.trim()).filter(Boolean);if(!parts.length)return;
+  const t={id:Date.now().toString(36)+Math.random().toString(36).slice(2,8),name:parts[0],step:'',imp:2,due:'',mins:25,goal:false,done:false};
+  parts.slice(1).forEach(x=>{const l=x.toLowerCase();if(l==='goal')t.goal=true;else if(/^[123]$/.test(l))t.imp=+l;else if(/^\d+$/.test(l))t.mins=Math.max(1,+l);else if(/^\d+\s*m(in)?s?$/.test(l))t.mins=parseInt(l);else{const d=parseDue(l);if(d)t.due=d;else t.step=x;}});
+  if(!t.goal&&S.goal){const g=S.goal.toLowerCase().split(/\W+/).filter(w=>w.length>3);if(g.some(w=>t.name.toLowerCase().includes(w)))t.goal=true;}
+  S.tasks.push(t);n++;});
+ if(!n)return;$('#bulkIn').value='';S.currentId=null;render();const top=ordered()[0];say(n+' tasks added. Start with: '+top.name);$('#list').scrollIntoView({behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth'});});
+
+/* cleaning areas: built from common apartment checklists (daily / weekly / monthly) */
+const AREAS={
+ reset:{name:'10-min reset',quick:[['Grab a trash bag and fill it','Pick up the nearest piece of trash',3],['Gather all dishes to the sink','Pick up one cup',3],['Put 5 things away','Pick up the closest item',3]]},
+ kitchen:{name:'Kitchen',
+  quick:[['Trash and recycling','Put a bag in the bin',3],['Wash or load dishes','Rinse one plate',10],['Wipe counters and stovetop','Spray one spot',5],['Empty the sink strainer','Put on gloves',2]],
+  weekly:[['Trash out, wipe the can','Tie the bag',5],['Dishes done and sink scrubbed','Rinse one plate',15],['Degrease stovetop','Spray the stove',8],['Wipe appliance fronts and cabinet handles','Grab a cloth',8],['Clean inside the microwave','Heat a bowl of water with vinegar 2 min',5],['Toss old food from the fridge','Open the fridge',5],['Sweep then mop the floor','Get the broom',12]],
+  monthly:[['Clean fridge shelves and drawers','Take out one shelf',25],['Clean oven spills','Read the oven manual first',20],['Clean dishwasher filter','Pull out the bottom rack',10],['Descale coffee maker and faucet aerator','Fill with vinegar water',10],['Clean behind small appliances','Move the toaster',10]]},
+ bathroom:{name:'Bathroom',
+  quick:[['Wipe the sink and counter','Spray the sink',3],['Hang towels to dry','Pick up one towel',2],['Squeegee the shower','Grab the squeegee',2]],
+  weekly:[['Spray toilet, shower and sink so it can soak','Open the window or turn on the fan',3],['Scrub the toilet inside and out','Put cleaner in the bowl',8],['Scrub shower or tub','Turn on the water',12],['Clean sink, faucet and mirror','Spray the mirror',6],['Swap towels and empty trash','Grab clean towels',4],['Mop the floor','Fill the bucket',8]],
+  monthly:[['Descale showerhead','Bag it with vinegar',10],['Wash bath mat and shower liner','Take down the liner',10],['Clean the drain cover','Put on gloves',5],['Scrub grout with an old toothbrush','Grab the toothbrush',15]]},
+ bedroom:{name:'Bedroom',
+  quick:[['Make the bed','Pull the blanket up',3],['Clothes into hamper or drawers','Pick up one shirt',8],['Clear the nightstand','Remove one cup or wrapper',3]],
+  weekly:[['Strip and change sheets','Pull off one pillowcase',12],['Dust nightstand, dresser, headboard','Grab a cloth',8],['Put away clean laundry','Put away socks only',10],['Vacuum, including under the bed edge','Plug in the vacuum',10]],
+  monthly:[['Vacuum under the bed','Pull out what is under it',15],['Vacuum and rotate the mattress','Strip the bed',20],['Declutter one drawer','Open one drawer',15]]},
+ living:{name:'Living room',
+  quick:[['Trash and dishes out','Grab a bag',5],['"Doesn\'t belong here" basket','Get a basket',8],['Fluff cushions, fold blankets','Fold one blanket',3]],
+  weekly:[['Dust shelves, TV and electronics, top to bottom','Grab a microfiber cloth',10],['Wipe remotes, switches and door handles','Spray a cloth',5],['Vacuum sofa and cushions','Pull off one cushion',10],['Clean glass tables and mirrors','Spray the glass',5],['Vacuum rugs, mop hard floors','Plug in the vacuum',15]],
+  monthly:[['Wipe baseboards and door frames','Wet a cloth',20],['Dust ceiling fan, vents and lights','Grab the duster',10],['Clean window sills and tracks','Vacuum the track',15]]},
+ laundry:{name:'Laundry',
+  quick:[['Start one load','Carry the hamper to the machine',5],['Move it to the dryer','Set a phone timer when it\'s done',3]],
+  weekly:[['Wash sheets and towels','Strip the bed',5],['Fold for 10 minutes','Fold one towel',10],['Put everything away','Put away socks only',10]],
+  monthly:[['Run washer clean cycle and wipe the seal','Open the washer door',10],['Clean dryer lint screen and vent area','Pull the lint screen',5]]},
+ entry:{name:'Entryway',
+  quick:[['Shoes on the rack, coat on the hook','Move one pair',3],['Sort mail: trash, act, file','Grab the pile',5]],
+  weekly:[['Shake out or vacuum the mat','Pick up the mat',4],['Wipe door handle and light switch','Spray a cloth',3],['Sweep tracked-in dirt','Get the broom',5]],
+  monthly:[['Wipe the front door and shoe rack','Wet a cloth',10],['Declutter coats and bags','Take out one item',10]]},
+ office:{name:'Desk / home office',
+  quick:[['Clear the desk to empty','Move one item',5],['Dishes and trash off the desk','Grab a cup',2]],
+  weekly:[['Wipe keyboard, mouse and screen','Turn off the screen',5],['Dust the desk and shelves','Grab a cloth',5],['File or toss papers','Pick up the top sheet',10]],
+  monthly:[['Clean out one drawer','Open one drawer',10],['Untangle and tidy cables','Unplug one cable',10]]},
+ pet:{name:'Pet care',
+  quick:[['Wash food and water bowls','Pick up the bowls',4],['Pick up toys','Grab one toy',3],['Spot-clean any accident','Grab paper towels',5]],
+  weekly:[['Lint-roll or vacuum pet hair off furniture','Grab the lint roller',10],['Wash pet bedding','Strip the bed cover',5],['Wipe nose and paw marks on doors and glass','Spray a cloth',5],['Empty and wipe the pet food bin','Open the bin',5]],
+  monthly:[['Wash pet toys','Gather toys',10],['Check supplies: food, meds, enzyme spray','Look in the cupboard',5]]},
+ fridge:{name:'Fridge & appliances',monthly:[['Toss expired food','Open the fridge',5],['Wipe shelves and drawers','Take out one shelf',20],['Clean microwave inside','Heat a bowl of water',5],['Wipe outside of all appliances','Grab a cloth',8]]},
+ trash:{name:'Trash & recycling',quick:[['Take out full bins','Tie the bag',4]],weekly:[['Empty every bin in the apartment','Grab a big bag',6],['Take recycling out','Flatten one box',6],['Wipe the inside of the kitchen bin','Spray the bin',5]]},
+ balcony:{name:'Balcony',weekly:[['Sweep the balcony','Get the broom',8],['Water plants and remove dead leaves','Fill a watering can',5]],monthly:[['Wipe outdoor furniture','Wet a cloth',10],['Wash the sliding door glass','Spray the glass',8]]},
+ closet:{name:'Closet declutter',monthly:[['Pull 5 things to donate','Grab a bag',10],['Fold or hang one shelf','Empty one shelf',10],['Take the donate bag to the car or door','Tie the bag',3]]}
+};
+// extra suggestions for areas you name yourself (used by "Suggest steps")
+const HINTS=[
+ [/floor|hardwood|tile|laminate|vinyl/i,[['Pick up items off the floor',5],['Sweep or vacuum',10],['Mop with a cleaner safe for your floor type',15],['Let floors dry fully',10]]],
+ [/dog|cat|pet|puppy|senior/i,[['Pick up hair and debris first',10],['Spot-treat accidents with enzyme cleaner',5],['Wash pet bedding',5],['Wipe bowls and feeding area',5]]],
+ [/window|glass|mirror/i,[['Dust the frame and sill',5],['Spray and wipe glass top to bottom',10],['Dry streaks with a dry microfiber',5]]],
+ [/oven|stove/i,[['Remove racks to soak',5],['Apply oven cleaner per the label',5],['Wipe out loosened grime',15],['Put racks back',5]]],
+ [/car/i,[['Remove trash',5],['Vacuum seats and mats',15],['Wipe dashboard and cup holders',10]]],
+ [/plant/i,[['Water plants',5],['Remove dead leaves',5],['Wipe dusty leaves',5]]],
+ [/fridge|freezer/i,[['Toss expired food',5],['Wipe shelves',15],['Defrost freezer if needed',20]]],
+ [/bed|sheet|linen/i,[['Strip the bed',5],['Start the wash',5],['Make the bed with fresh sheets',10]]],
+ [/dust/i,[['Dust high shelves and lights first',10],['Dust furniture tops',10],['Vacuum the dust that fell',10]]],
+ [/paper|mail|desk|office/i,[['Gather all papers into one pile',5],['Sort: trash, act, file',10],['Put the act pile where you will see it',3]]]];
+
+function addArea(key,label,list,ordered){
+ const grp=ordered?(key+'-'+Date.now().toString(36)):null;
+ list.forEach(([n,st,m],i)=>S.tasks.push({id:Date.now().toString(36)+i+Math.random().toString(36).slice(2,6),name:label+': '+n,step:st||'',imp:i===0?3:2,due:todayStr(),mins:m||10,goal:!!S.goal&&(/clean|tidy|house|home|apartment/i.test(S.goal)||S.goal.toLowerCase().includes(label.toLowerCase())),done:false,grp:grp,grpName:label,seq:i+1}));
+ S.currentId=null;render();say(list.length+' jobs added for '+label+'. Start with: '+ordered_first());}
+function ordered_first(){const o=ordered();return o[0]?o[0].name:'';}
+S.areas=S.areas||[];
+if(!S.seeded){S.areas.push({id:'dogfloors',name:'Floors (senior dog)',steps:[['Pick up rugs, toys and bowls','Move the water bowl',5],['Sweep or vacuum up dog hair','Get the broom',10],['Mop with pH-neutral cleaner','Fill the bucket',15],['Enzyme spray on accident spots and let it sit per the label','Grab the enzyme spray',5],['Let floors dry, keep the dog off them','Close the gate or door',10],['Put rugs and bowls back','Put the water bowl down',3]]});S.seeded=true;}
+function renderAreas(){
+ const d=$('#depth').value;let h='';
+ Object.entries(AREAS).forEach(([k,a])=>{const has=a[d]||a.quick||a.weekly||a.monthly;h+='<button type="button" data-area="'+k+'">'+esc(a.name)+'</button>';});
+ S.areas.forEach(a=>{h+='<button type="button" data-myarea="'+a.id+'">&#9733; '+esc(a.name)+'</button>';});
+ $('#areaBtns').innerHTML=h;
+ $('#myAreas').innerHTML=S.areas.map(a=>'<li>'+esc(a.name)+' ('+a.steps.length+' steps) <button type="button" data-edit="'+a.id+'">Edit</button> <button type="button" data-delarea="'+a.id+'">Delete</button></li>').join('');}
+$('#depth').addEventListener('change',renderAreas);
+$('#areaBtns').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;
+ if(b.dataset.area){const a=AREAS[b.dataset.area],d=$('#depth').value;const list=a[d]||a.weekly||a.quick||a.monthly;
+  if(!a[d])say(a.name+' has no '+d+' list, so I used its '+(a.weekly?'weekly':a.quick?'quick':'monthly')+' list.');
+  addArea(b.dataset.area,a.name,list,false);}
+ if(b.dataset.myarea){const a=S.areas.find(x=>x.id===b.dataset.myarea);if(a)addArea(a.id,a.name,a.steps,true);}});
+let editing=null;
+function parseSteps(txt){return txt.split('\n').map(l=>l.split(',').map(x=>x.trim())).filter(p=>p[0]).map(p=>{let m=10,st='';p.slice(1).forEach(x=>{if(/^\d+$/.test(x))m=Math.max(1,+x);else if(x)st=st?st+', '+x:x;});return[p[0],st,m];});}
+$('#areaWeb').onclick=()=>{const n=$('#areaName').value.trim();if(!n){$('#suggestNote').textContent='Type an area name first.';return;}$('#generateTask').value='Clean or organize '+n;$('#planH').scrollIntoView({block:'start',behavior:'smooth'});liveSearchFor($('#generateTask').value);};
+function cleaningSteps(n,depth='weekly'){
+ const out=[];const add=(name,mins,step='')=>{if(!out.some(o=>o[0]===name))out.push([name,step,mins]);};
+ HINTS.forEach(([re,l])=>{if(re.test(n))l.forEach(x=>add(x[0],x[1]));});
+ Object.values(AREAS).forEach(a=>{if(n.toLowerCase().includes(a.name.toLowerCase().split(/[ /&]/)[0]))(a[depth]||a.weekly||a.quick||a.monthly).forEach(x=>add(x[0],x[2],x[1]));});
+ if(!out.length){
+  add('Gather cleaning supplies',3,'Get a bag and a cloth');add('Collect trash and recycling',5,'Pick up one piece of trash');
+  add('Put away items that belong elsewhere',8,'Fill one basket');add('Dust and wipe accessible surfaces',10,'Wipe one surface');
+  add('Sweep or vacuum if appropriate',10,'Get the vacuum or broom');add('Put supplies away and check the area',3,'Return one item');
+ }
+ return out;
+}
+function showAreaSteps(){
+ const n=$('#areaName').value.trim();if(!n){$('#suggestNote').textContent='Type an area name first.';return null;}
+ const out=cleaningSteps(n,$('#depth').value);
+ $('#areaSteps').value=out.map(x=>x[0]+', '+x[2]+(x[1]?', '+x[1]:'')).join('\n');
+ $('#suggestNote').textContent=out.length+' local steps suggested. Edit or add them straight to your tasks.';return out;
+}
+$('#areaSuggest').addEventListener('click',showAreaSteps);
+$('#areaAddNow').addEventListener('click',()=>{
+ const n=$('#areaName').value.trim();if(!n){$('#suggestNote').textContent='Type an area name first.';return;}
+ const steps=parseSteps($('#areaSteps').value);const out=steps.length?steps:showAreaSteps();
+ if(out&&out.length){addArea('custom',n,out,true);$('#suggestNote').textContent=out.length+' steps added to your task list.';}
+});
+const generalTemplates=[
+ [/meet|appointment|interview|presentation/i,[['Confirm date, time, and location','Open the invitation',5],['List the topics or questions','Write one question',10],['Gather necessary documents','Find the first file',10],['Prepare and practice key points','Say one point aloud',15],['Set a reminder and pack what you need','Open calendar',5]]],
+ [/grocer|shopping|errand/i,[['List what you need','Check one cupboard',5],['Group items by store or location','Write the first stop',5],['Check budget and opening hours','Open your list',5],['Complete the first stop','Get your keys',15],['Put items away and check receipts','Unload one bag',10]]],
+ [/email|paperwork|bill|tax|admin|application/i,[['Locate the required information','Open the relevant file',5],['Identify deadlines and missing items','Write down one deadline',5],['Complete the first form or draft','Fill one field',15],['Review for errors','Read the first section',5],['Submit or send, then save a copy','Prepare the confirmation folder',5]]],
+ [/study|learn|homework|exam|course/i,[['Define what needs to be learned','Write one learning goal',5],['Collect materials and choose one topic','Open the first resource',5],['Study the first topic','Read one page',20],['Practice without looking at notes','Answer one question',10],['Review mistakes and plan the next session','Mark one weak area',5]]],
+ [/project|proposal|write|report|design/i,[['Define the result and deadline','Write one sentence about success',5],['Gather requirements and examples','Find one reference',10],['Make a simple outline','Write the first heading',10],['Complete the first section','Draft one sentence',20],['Review and list remaining work','Read the draft once',10]]]
+];
+function checklistFor(n){
+ if(/clean|tidy|vacuum|mop|dust|wash|organiz|declutter|room|garage|kitchen|bathroom|floor|closet|laundry/i.test(n))return cleaningSteps(n,$('#depth').value);
+ const hit=generalTemplates.find(([re])=>re.test(n));if(hit)return hit[1];
+ return [['Define exactly what done looks like','Write one sentence',5],['Gather what you need','Find the first item or document',5],['Break the work into smaller steps','Write three short steps',5],['Complete the first concrete step','Start with just two minutes',15],['Check progress and choose the next action','Mark what is finished',5]];
+}
+function generateTasks(add){
+ const n=$('#generateTask').value.trim();if(!n){$('#generateStatus').textContent='Enter a task or goal first.';return;}
+ const steps=checklistFor(n);
+ const lines=steps.map(x=>n+': '+x[0]+', '+x[2]+', '+x[1]);
+ if(add){
+  const group='gen-'+Date.now().toString(36);
+  steps.forEach(([name,step,mins],i)=>S.tasks.push({id:group+'-'+i,name:n+': '+name,step,mins,imp:i===0?3:2,due:'',goal:false,done:false,grp:group,grpName:n,seq:i+1}));
+  S.currentId=null;render();$('#generateStatus').textContent=steps.length+' generated tasks added.';
+ }else{
+  if($('#bulkIn').value.trim())$('#bulkIn').value+='\n';$('#bulkIn').value+=lines.join('\n');$('#generateStatus').textContent=steps.length+' suggested tasks ready to edit or add.';
+ }
+}
+let webGroup='';
+function webAnswerLines(answer){
+ const text=String(answer||'').replace(/\*\*/g,'').replace(/\[\d+\]/g,'').trim();
+ let rows=text.split(/\r?\n/).map(x=>x.trim()).filter(Boolean).map(x=>x.replace(/^\s*(?:[-*•]|\d+[.)])\s+/,''));
+ if(rows.length===1){rows=rows[0].split(/\s+(?=\d+[.)]\s)|(?<=[.!?])\s+(?=[A-Z])/).map(x=>x.trim().replace(/^\d+[.)]\s+/,''));}
+ return rows.filter(x=>x.length>=5&&x.length<=350).slice(0,18).map(x=>{
+  const p=x.split('|').map(t=>t.trim());const raw=parseInt(p[1],10);
+  return [p[0],Number.isFinite(raw)?Math.min(180,Math.max(1,raw)):10,p[2]||''];
+ });
+}
+async function providerSearch(query){
+ if(window.RossDesktop)return window.RossDesktop.webSearch(query);
+ const payload={query,search_depth:'basic',max_results:5,include_answer:'advanced'};
+ const headers={'Content-Type':'application/json','X-Tavily-Access-Mode':'keyless'};
+ const http=window.Capacitor?.Plugins?.CapacitorHttp;
+ if(http&&window.Capacitor.isNativePlatform()){
+  const r=await http.post({url:'https://api.tavily.com/search',headers,data:payload,connectTimeout:15000,readTimeout:30000});
+  if(r.status!==200)throw Error('Web search unavailable ('+r.status+'). Try later.');
+  return typeof r.data==='string'?JSON.parse(r.data):r.data;
+ }
+ const r=await fetch('https://api.tavily.com/search',{method:'POST',headers,body:JSON.stringify(payload),signal:AbortSignal.timeout(35000)});
+ if(!r.ok)throw Error('Web search unavailable ('+r.status+'). Try later.');
+ return r.json();
+}
+async function liveSearchFor(n,area=false){
+ if(!n.trim()){ $('#generateStatus').textContent='Enter a task or goal first.';return; }
+ const button=$('#liveSearch');if(button.disabled)return;button.disabled=true;$('#generateStatus').textContent='Searching the web and preparing a checklist…';$('#searchPreview').hidden=true;
+ try{
+  const goal=n.trim().slice(0,180);
+  const q='Practical safe checklist for '+goal+'. Use 5–12 actionable steps in useful order. Output one step per line: action | estimated minutes | tiny first step. Include relevant warnings and no personal data.';
+  const result=await providerSearch(q);
+  const rows=webAnswerLines(result.answer);
+  if(!rows.length)throw Error('No usable checklist returned. Try a clearer task or use offline mode.');
+  webGroup=goal;$('#webSteps').value=rows.map(x=>x.join(' | ')).join('\n');
+  $('#searchSummary').textContent='Web-generated suggestions; review each step and change any estimate before importing.';
+  const ul=$('#searchSources');ul.replaceChildren();
+  for(const src of (result.results||[]).slice(0,5)){try{const u=new URL(src.url);if(u.protocol!=='https:')continue;const li=document.createElement('li'),a=document.createElement('a');a.href=u.href;a.target='_blank';a.rel='noopener noreferrer';a.textContent=String(src.title||u.hostname).slice(0,180);li.append(a);ul.append(li);}catch(e){}}
+  $('#searchPreview').hidden=false;$('#generateStatus').textContent=rows.length+' suggested steps ready to review.';
+  $('#searchPreview').scrollIntoView({block:'nearest',behavior:'smooth'});
+ }catch(e){$('#generateStatus').textContent='Live search did not complete: '+(e.message||'Connection failed')+' You can still use offline mode.';}
+ finally{button.disabled=false;}
+}
+$('#liveSearch').onclick=()=>liveSearchFor($('#generateTask').value);
+$('#cancelWeb').onclick=()=>{$('#searchPreview').hidden=true;};
+$('#importWeb').onclick=()=>{
+ const rows=$('#webSteps').value.split(/\r?\n/).map(x=>x.split('|').map(v=>v.trim())).filter(x=>x[0]).slice(0,30);
+ if(!rows.length){$('#generateStatus').textContent='No tasks to add.';return;}
+ const group='web-'+Date.now().toString(36);
+ rows.forEach(([name,m,step],i)=>S.tasks.push({id:group+'-'+i,name:name.slice(0,350),step:(step||'').slice(0,250),mins:Math.min(180,Math.max(1,parseInt(m,10)||10)),imp:i===0?3:2,due:'',goal:false,done:false,grp:group,grpName:webGroup,seq:i+1}));
+ S.currentId=null;render();$('#searchPreview').hidden=true;$('#generateStatus').textContent=rows.length+' web-suggested tasks added.';$('#orderH').scrollIntoView({block:'start',behavior:'smooth'});
+};
+$('#generateList').onclick=()=>generateTasks(false);
+$('#generateAdd').onclick=()=>generateTasks(true);
+$('#areaForm').addEventListener('submit',e=>{e.preventDefault();const n=$('#areaName').value.trim(),st=parseSteps($('#areaSteps').value);if(!n||!st.length){$('#suggestNote').textContent='Add a name and at least one step.';return;}
+ if(editing){const a=S.areas.find(x=>x.id===editing);a.name=n;a.steps=st;}else S.areas.push({id:'a'+Date.now().toString(36),name:n,steps:st});
+ editing=null;e.target.reset();$('#suggestNote').textContent='Saved "'+n+'". Find it with a star in the area buttons.';save();renderAreas();});
+$('#areaCancel').addEventListener('click',()=>{editing=null;$('#areaForm').reset();$('#suggestNote').textContent='';});
+$('#myAreas').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;
+ if(b.dataset.edit){const a=S.areas.find(x=>x.id===b.dataset.edit);editing=a.id;$('#areaName').value=a.name;$('#areaSteps').value=a.steps.map(s=>s[0]+', '+s[2]+(s[1]?', '+s[1]:'')).join('\n');$('#areaName').focus();}
+ if(b.dataset.delarea){S.areas=S.areas.filter(x=>x.id!==b.dataset.delarea);save();renderAreas();}});
+renderAreas();
+
+/* manual ordering */
+function moveTask(id,dir){const ids=ordered().map(t=>t.id),i=ids.indexOf(id),j=i+dir;if(i<0||j<0||j>=ids.length)return;[ids[i],ids[j]]=[ids[j],ids[i]];S.manual=ids;S.currentId=null;render();
+ const li=document.querySelector('#list li[data-id="'+id+'"]');if(li){const btn=li.querySelector('[data-act="'+(dir<0?'up':'down')+'"]');(btn&&!btn.disabled?btn:li).focus();}say('Moved to position '+(j+1));}
+$('#resetTasks').addEventListener('click',()=>{$('#resetConfirm').hidden=false;$('#resetYes').focus();});
+$('#resetNo').addEventListener('click',()=>{$('#resetConfirm').hidden=true;$('#resetTasks').focus();});
+$('#resetYes').addEventListener('click',()=>{
+ S.tasks=[];S.currentId=null;S.manual=null;S.collapsedGroups={};pending=null;$('#nudge').hidden=true;$('#resetConfirm').hidden=true;
+ stopAlarm();T.mode='focus';setLen();cancelNative();render();say('Task list cleared. Your saved lists and progress history are safe.');$('#tName').focus();
+});
+$('#resetOrder').addEventListener('click',()=>{S.manual=null;S.currentId=null;render();say('Back to the suggested order');});
+let dragId=null;
+$('#list').addEventListener('dragstart',e=>{const li=e.target.closest('li[data-id]');if(!li)return;dragId=li.dataset.id;li.classList.add('dragging');e.dataTransfer.effectAllowed='move';});
+$('#list').addEventListener('dragover',e=>{const li=e.target.closest('li[data-id]');if(!dragId||!li)return;e.preventDefault();document.querySelectorAll('#list li.over').forEach(x=>x.classList.remove('over'));li.classList.add('over');});
+$('#list').addEventListener('drop',e=>{const li=e.target.closest('li[data-id]');if(!dragId||!li)return;e.preventDefault();const ids=ordered().map(t=>t.id);ids.splice(ids.indexOf(dragId),1);ids.splice(ids.indexOf(li.dataset.id),0,dragId);S.manual=ids;S.currentId=null;dragId=null;render();say('Order updated');});
+$('#list').addEventListener('dragend',()=>{dragId=null;document.querySelectorAll('#list li').forEach(x=>x.classList.remove('dragging','over'));});
+$('#list').addEventListener('keydown',e=>{if(!e.altKey||(e.key!=='ArrowUp'&&e.key!=='ArrowDown'))return;const li=e.target.closest('li[data-id]');if(!li)return;e.preventDefault();moveTask(li.dataset.id,e.key==='ArrowUp'?-1:1);});
+
+/* history & progress */
+S.history=S.history||[];S.sessions=S.sessions||{};S.lists=S.lists||[];
+function dkey(d){return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');}
+function logDone(t){const n=new Date();S.history=S.history.filter(h=>h.id!==t.id);S.history.push({id:t.id,name:t.name,mins:t.mins,day:dkey(n),time:n.toTimeString().slice(0,5),goal:!!t.goal});save();renderProgress();}
+function logSession(m){const k=dkey(new Date());const x=S.sessions[k]||{n:0,mins:0};x.n++;x.mins+=Math.round(m);S.sessions[k]=x;save();renderProgress();}
+let range=7;
+document.querySelectorAll('[data-range]').forEach(b=>b.addEventListener('click',()=>{range=+b.dataset.range;document.querySelectorAll('[data-range]').forEach(x=>x.setAttribute('aria-pressed',x===b));renderProgress();}));
+function dayStats(k){const t=S.history.filter(h=>h.day===k);const s=S.sessions[k]||{n:0,mins:0};return{tasks:t.length,list:t,sessions:s.n,focus:s.mins};}
+function renderProgress(){
+ const days=[];for(let i=range-1;i>=0;i--){const d=new Date();d.setDate(d.getDate()-i);days.push({k:dkey(d),d:d,...dayStats(dkey(d))});}
+ const prev=[];for(let i=2*range-1;i>=range;i--){const d=new Date();d.setDate(d.getDate()-i);prev.push(dayStats(dkey(d)));}
+ const sum=(a,f)=>a.reduce((x,y)=>x+y[f],0);const tNow=sum(days,'tasks'),tPrev=sum(prev,'tasks'),fNow=sum(days,'focus'),fPrev=sum(prev,'focus');
+ let streak=0;for(let i=0;;i++){const d=new Date();d.setDate(d.getDate()-i);const st=dayStats(dkey(d));if(st.tasks||st.sessions)streak++;else if(i>0||streak>0)break;else continue;if(i>400)break;}
+ const chg=(a,b)=>b===0?(a>0?'<span class="up">new</span>':'—'):(a>=b?'<span class="up">&#9650; '+Math.round((a-b)/b*100)+'%</span>':'<span class="down">&#9660; '+Math.round((b-a)/b*100)+'%</span>');
+ const today=dayStats(dkey(new Date()));
+ $('#kpis').innerHTML='<div class="kpi"><b>'+today.tasks+'</b><span>tasks done today</span></div><div class="kpi"><b>'+tNow+'</b><span>tasks, last '+range+' days '+chg(tNow,tPrev)+'</span></div><div class="kpi"><b>'+(fNow>=60?(fNow/60).toFixed(1)+'h':fNow+'m')+'</b><span>focus time '+chg(fNow,fPrev)+'</span></div><div class="kpi"><b>'+streak+'</b><span>day streak</span></div>';
+ const W=600,H=170,pad=22,max=Math.max(1,...days.map(d=>d.tasks)),bw=(W-pad)/days.length;
+ let g='<svg viewBox="0 0 '+W+' '+(H+24)+'"><defs><linearGradient id="gBar" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#5b6cff"/><stop offset="1" stop-color="#33c3a5"/></linearGradient></defs>';
+ days.forEach((d,i)=>{const h=d.tasks/max*(H-20),x=pad/2+i*bw+bw*.15;g+='<rect x="'+x+'" y="'+(H-h)+'" width="'+(bw*.7)+'" height="'+h+'" rx="6" fill="url(#gBar)"/>';
+  if(d.tasks)g+='<text x="'+(x+bw*.35)+'" y="'+(H-h-5)+'" text-anchor="middle" font-size="13" fill="currentColor">'+d.tasks+'</text>';
+  if(range===7||i%5===0||i===days.length-1)g+='<text x="'+(x+bw*.35)+'" y="'+(H+18)+'" text-anchor="middle" font-size="12" fill="currentColor" opacity=".6">'+(range===7?d.d.toLocaleDateString(undefined,{weekday:'short'}):(d.d.getMonth()+1)+'/'+d.d.getDate())+'</text>';});
+ $('#chart').innerHTML=g+'</svg>';
+ const best=days.reduce((a,b)=>b.tasks>a.tasks?b:a,days[0]);
+ $('#chartText').textContent='Tasks done per day. '+(tNow?'Best day: '+best.d.toLocaleDateString(undefined,{weekday:'long',month:'short',day:'numeric'})+' with '+best.tasks+'. Compared with the '+range+' days before: '+(tPrev===0?'no earlier data yet.':(tNow>=tPrev?'up ':'down ')+Math.abs(tNow-tPrev)+' tasks.'):'Finish a task to start your history.');
+ const keys=[...new Set(S.history.map(h=>h.day).concat(Object.keys(S.sessions)))].sort().reverse().slice(0,60);
+ $('#days').innerHTML=keys.length?keys.map(k=>{const st=dayStats(k);const d=new Date(k+'T00:00');return '<div class="day"><b>'+d.toLocaleDateString(undefined,{weekday:'short',month:'short',day:'numeric',year:'numeric'})+'</b> · '+st.tasks+' task'+(st.tasks===1?'':'s')+' · '+st.sessions+' focus session'+(st.sessions===1?'':'s')+' ('+st.focus+' min)'+(st.list.length?'<ul>'+st.list.map(h=>'<li>'+esc(h.time)+' '+esc(h.name)+'</li>').join('')+'</ul>':'')+'</div>';}).join(''):'<p class="small">Nothing yet.</p>';
+}
+$('#exportCsv').addEventListener('click',()=>{const q=v=>'"'+String(v).replace(/"/g,'""')+'"';
+ let c='Date,Time,Task,Estimated minutes,Matched goal\r\n'+S.history.map(h=>[h.day,h.time,q(h.name),h.mins,h.goal?'yes':'no'].join(',')).join('\r\n');
+ c+='\r\n\r\nDate,Focus sessions,Focus minutes\r\n'+Object.keys(S.sessions).sort().map(k=>k+','+S.sessions[k].n+','+S.sessions[k].mins).join('\r\n');
+ const a=document.createElement('a');a.href=URL.createObjectURL(new Blob(['\ufeff'+c],{type:'text/csv'}));a.download='Ross Focus Master history '+dkey(new Date())+'.csv';document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove();},500);});
+/* saved lists */
+function renderLists(){$('#lists').innerHTML=S.lists.length?S.lists.map(l=>'<li><b>'+esc(l.name)+'</b> ('+l.tasks.length+' tasks) <button type="button" data-load="'+l.id+'">Load</button> <button type="button" data-dellist="'+l.id+'" aria-label="Delete list '+esc(l.name)+'">Delete</button></li>').join(''):'<li class="small" style="list-style:none">No saved lists yet.</li>';}
+$('#saveListForm').addEventListener('submit',e=>{e.preventDefault();const n=$('#listName').value.trim();const open=ordered();if(!n)return;if(!open.length){say('Add some tasks first.');return;}
+ const ex=S.lists.find(l=>l.name.toLowerCase()===n.toLowerCase());const tasks=open.map(t=>({name:t.name,step:t.step,imp:t.imp,mins:t.mins,goal:t.goal,grp:t.grp||null,grpName:t.grpName||null,seq:t.seq||0,dueToday:!!t.due}));
+ if(ex)ex.tasks=tasks;else S.lists.push({id:'l'+Date.now().toString(36),name:n,tasks:tasks});$('#listName').value='';save();renderLists();say('Saved list "'+n+'" with '+tasks.length+' tasks.');});
+$('#lists').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;
+ if(b.dataset.load){const l=S.lists.find(x=>x.id===b.dataset.load);const stamp=Date.now().toString(36);
+  l.tasks.forEach((t,i)=>S.tasks.push({id:stamp+i+Math.random().toString(36).slice(2,6),name:t.name,step:t.step,imp:t.imp,mins:t.mins,goal:t.goal,due:t.dueToday?todayStr():'',done:false,grp:t.grp?t.grp+'-'+stamp:null,grpName:t.grpName,seq:t.seq}));
+  S.currentId=null;render();say('Loaded "'+l.name+'": '+l.tasks.length+' tasks added.');}
+ if(b.dataset.dellist){S.lists=S.lists.filter(x=>x.id!==b.dataset.dellist);save();renderLists();}});
+renderProgress();renderLists();
+setInterval(()=>{const k=dkey(new Date());if(k!==renderProgress.lastDay){renderProgress.lastDay=k;renderProgress();}},60000);
+
+/* parking */
+function renderParked(){$('#parked').innerHTML=S.parked.map(p=>'<li>'+esc(p)+'</li>').join('');}
+$('#parkForm').addEventListener('submit',e=>{e.preventDefault();const v=$('#parkIn').value.trim();if(!v)return;S.parked.push(v);$('#parkIn').value='';renderParked();save();say('Thought parked');});
+$('#clearParked').addEventListener('click',()=>{S.parked=[];renderParked();save();});
+
+/* init */
+$('#goal').value=S.goal;$('#focusMin').value=S.focus;$('#breakMin').value=S.brk;
+applyTheme();renderParked();setEnergy(S.energy,false);syncNative();tick();
+})();
+</script>
+<script>
+if ('serviceWorker' in navigator && location.protocol === 'https:') {
+ window.addEventListener('load', () => navigator.serviceWorker.register('./sw.js').catch(() => {}));
+}
+</script>
+</body>
+</html>

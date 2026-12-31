@@ -1,0 +1,19 @@
+{
+  "id": "./",
+  "name": "Ross Focus Master",
+  "short_name": "Focus Master",
+  "description": "Prioritize tasks and focus one step at a time",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#f6f4ef",
+  "theme_color": "#5b6cff",
+  "icons": [
+    {
+      "src": "./assets/ross-icon.png",
+      "sizes": "256x256",
+      "type": "image/png",
+      "purpose": "any"
+    }
+  ]
+}
